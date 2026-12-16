@@ -76,28 +76,44 @@ The pipeline already runs on every push. Tests, build and publish work right awa
 
 ### 1. Prepare a Linux server
 
-Any VPS or cloud VM with **Docker Engine 25+** and the Compose plugin, reachable over SSH. Then, as root:
+Any VPS or cloud VM, such as an AWS EC2 instance, with **Docker Engine 25+** and the Compose plugin, reachable over SSH. Log in with your usual key (on EC2, your `.pem` key pair as `ubuntu` on Ubuntu or `ec2-user` on Amazon Linux) and create a separate `deploy` user for the pipeline:
 
 ```sh
-adduser --disabled-password --gecos "" deploy
-usermod -aG docker deploy          # lets the deploy user run Docker
-mkdir -p /opt/web-app-ci-demo
-chown deploy:deploy /opt/web-app-ci-demo
+sudo useradd -m -s /bin/bash deploy
+sudo usermod -aG docker deploy          # lets the deploy user run Docker
+sudo mkdir -p /opt/web-app-ci-demo
+sudo chown deploy:deploy /opt/web-app-ci-demo
 ```
 
-Open port 80 in the server's firewall. To use a different port, copy `deploy/server.env.example` to `/opt/web-app-ci-demo/.env` and change `APP_PORT`.
+Allow inbound port 80 in the firewall. To use a different port, copy `deploy/server.env.example` to `/opt/web-app-ci-demo/.env` and change `APP_PORT`.
 
 > Membership in the `docker` group is root-equivalent. Use a server dedicated to this demo.
 
+**On AWS EC2:**
+- **Security group:** allow inbound **80** (HTTP) and **22** (SSH). GitHub's runners use many changing IP addresses, so SSH must be open to `0.0.0.0/0`. That's acceptable because login is by key only, which is the EC2 default.
+- **Elastic IP:** attach one so the address and `DEPLOY_HOST` don't change when the instance stops and starts.
+
 ### 2. Create an SSH key for GitHub Actions
 
-On your own computer:
+GitHub Actions gets its own key, separate from your EC2 `.pem` key, so you can revoke it without losing your own access. Servers that allow key-only login, like EC2, reject `ssh-copy-id deploy@…` because the new user has no password. Install the key through your existing login instead.
+
+On your own computer, using Linux, macOS or Windows PowerShell:
 
 ```sh
+# 1. Create the key pair (deploy_key = private, deploy_key.pub = public)
 ssh-keygen -t ed25519 -N "" -C "github-actions-deploy" -f deploy_key
-ssh-copy-id -i deploy_key.pub deploy@YOUR_SERVER_IP     # authorize the key on the server
-ssh-keyscan -p 22 YOUR_SERVER_IP                         # the server's host key, for DEPLOY_KNOWN_HOSTS
+
+# 2. Authorize it for the deploy user, logging in with your existing EC2 key
+cat deploy_key.pub | ssh -i my-ec2-key.pem ubuntu@YOUR_SERVER_IP "sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh && sudo tee -a /home/deploy/.ssh/authorized_keys > /dev/null && sudo chown deploy:deploy /home/deploy/.ssh/authorized_keys && sudo chmod 600 /home/deploy/.ssh/authorized_keys"
+
+# 3. Check that it works: this should print Docker's container list
+ssh -i deploy_key deploy@YOUR_SERVER_IP docker ps
+
+# 4. Get the server's host key, for DEPLOY_KNOWN_HOSTS
+ssh-keyscan -p 22 YOUR_SERVER_IP
 ```
+
+Replace `my-ec2-key.pem` with your key pair file, and `ubuntu` with `ec2-user` on Amazon Linux.
 
 Check the `ssh-keyscan` output against the fingerprint on the server (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Delete `deploy_key` from your computer after saving it in GitHub.
 
