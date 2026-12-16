@@ -1,0 +1,16 @@
+# Send only what the image needs to the Docker build.
+**/node_modules
+.git
+.github
+test
+deploy
+*.md
+.env
+.env.*
+Dockerfile
+.dockerignore
+eslint.config.js
+.editorconfig
+.gitattributes
+.gitignore
+.nvmrc

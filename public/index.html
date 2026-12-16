@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CI/CD Demo</title>
+    <meta name="description" content="A small web app deployed automatically on every push." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <p class="eyebrow">web-app-ci-demo</p>
+        <!-- Students: change this headline, push to main, and watch it go live. -->
+        <h1>Hello from the CI/CD pipeline!</h1>
+        <p class="lead">
+          Every push to <code>main</code> is tested, built into a Docker image, scanned, and
+          deployed to this server automatically.
+        </p>
+      </header>
+
+      <section class="card" aria-labelledby="release-title">
+        <div class="card-head">
+          <h2 id="release-title">Running release</h2>
+          <span id="status" class="badge badge-wait">checking…</span>
+        </div>
+        <dl class="facts">
+          <div><dt>Version</dt><dd id="version">–</dd></div>
+          <div><dt>Commit</dt><dd id="commit">–</dd></div>
+          <div><dt>Environment</dt><dd id="environment">–</dd></div>
+          <div><dt>Container</dt><dd id="host">–</dd></div>
+          <div><dt>Started</dt><dd id="started">–</dd></div>
+          <div><dt>Uptime</dt><dd id="uptime">–</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="pipeline-title">
+        <h2 id="pipeline-title">The pipeline</h2>
+        <ol class="pipeline">
+          <li><strong>Push</strong><span>git push to main</span></li>
+          <li><strong>Test</strong><span>lint and unit tests</span></li>
+          <li><strong>Build</strong><span>Docker image, smoke test, security scan</span></li>
+          <li><strong>Publish</strong><span>image pushed to GHCR</span></li>
+          <li><strong>Deploy</strong><span>SSH to server, health check, auto rollback</span></li>
+        </ol>
+      </section>
+
+      <footer>
+        <a href="/api/info">/api/info</a> · <a href="/healthz">/healthz</a> ·
+        <a href="/readyz">/readyz</a>
+      </footer>
+    </main>
+    <script src="/main.js" type="module"></script>
+  </body>
+</html>
